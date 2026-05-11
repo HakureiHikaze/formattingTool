@@ -1,0 +1,4 @@
+data/*
+dist
+.claude
+node_modules

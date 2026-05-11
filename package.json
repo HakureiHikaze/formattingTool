@@ -1,0 +1,20 @@
+{
+  "name": "text-format-tool",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2",
+    "typescript": "~5.7",
+    "vite": "^6.4.2",
+    "vue-tsc": "^2.2"
+  }
+}
