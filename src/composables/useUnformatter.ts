@@ -61,7 +61,10 @@ export function unformat(
   resultText: string,
   variables: Variable[]
 ): { variables: Variable[]; matched: boolean; error?: string; warnings?: string[] } {
-  const segments = parseTemplate(template)
+  // Normalize line endings: Windows \r\n → Unix \n
+  const normalizedTemplate = template.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  const normalizedText = resultText.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  const segments = parseTemplate(normalizedTemplate)
 
   // Phase 1: Build regex
   const captureNames: string[] = []
@@ -73,6 +76,9 @@ export function unformat(
         regexStr += escapeRegExp(seg.text)
         break
       case 'variable': {
+        if (!seg.name.startsWith('_') && captureNames.includes(seg.name)) {
+          return { variables: [...variables], matched: false, error: `捕获变量名 "${seg.name}" 重复——同一个名字不能在模板的多个捕获位置出现。` }
+        }
         const v = variables.find((x) => x.name === seg.name)
         regexStr += v ? getCapturePattern(v) : '(.*?)'
         captureNames.push(seg.name)
@@ -83,6 +89,9 @@ export function unformat(
         break
       case 'ei':
         if (seg.capture) {
+          if (!seg.capture.startsWith('_') && captureNames.includes(seg.capture)) {
+            return { variables: [...variables], matched: false, error: `捕获变量名 "${seg.capture}" 重复——同一个名字不能在模板的多个捕获位置出现。` }
+          }
           regexStr += '(.*?)'
           captureNames.push(seg.capture)
         }
@@ -99,13 +108,13 @@ export function unformat(
     return { variables: [...variables], matched: false, error: 'Invalid regex pattern' }
   }
 
-  const match = re.exec(resultText)
+  const match = re.exec(normalizedText)
   if (!match) {
     const capturePatterns: Record<string, string> = {}
     for (const v of variables) {
       capturePatterns[v.name] = getCapturePattern(v)
     }
-    const info = findMismatch(segments, resultText, capturePatterns)
+    const info = findMismatch(segments, normalizedText, capturePatterns)
     const error = info
       ? `无法匹配：第 ${info.position + 1} 个字符附近 ${info.excerpt} —— 期望 ${info.expected}，实际 ${info.found}`
       : '无法将目标文本与模板模式匹配。'

@@ -102,6 +102,15 @@ async function addVariable() {
 }
 
 function updateVariable(index: number, variable: Variable) {
+  if (!variable.name.startsWith('_')) {
+    const dupIdx = variables.value.findIndex(
+      (v, i) => v.name === variable.name && i !== index
+    )
+    if (dupIdx >= 0) {
+      error.value = `变量名 "${variable.name}" 已存在，不能重复。`
+      return
+    }
+  }
   const updated = [...variables.value]
   updated[index] = variable
   variables.value = updated
@@ -138,6 +147,9 @@ function doFormat() {
   const r = format(template.value, variables.value)
   result.value = r.result
   if (r.error) error.value = r.error
+  if (r.warnings && r.warnings.length > 0) {
+    error.value = (error.value ? error.value + '\n' : '') + r.warnings.join('\n')
+  }
 }
 
 function doUnformat() {

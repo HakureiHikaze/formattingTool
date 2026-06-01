@@ -2,7 +2,14 @@
   <div class="panel">
     <div class="panel-header">
       <span>变量</span>
-      <button class="btn btn-sm" @click="$emit('generate-variables')">从模板生成</button>
+      <div class="header-actions">
+        <label class="copy-checkbox">
+          <input type="checkbox" v-model="includeNames" />
+          包含变量名
+        </label>
+        <button class="btn btn-sm" :disabled="variables.length === 0" @click="copyToClipboard">复制到剪贴板</button>
+        <button class="btn btn-sm" @click="$emit('generate-variables')">从模板生成</button>
+      </div>
     </div>
     <div class="panel-body variable-list">
       <div v-if="variables.length === 0" class="empty-state">
@@ -45,9 +52,31 @@ import { ref } from 'vue'
 import type { Variable } from '../types'
 import VariableRow from './VariableRow.vue'
 
-defineProps<{
+const props = defineProps<{
   variables: Variable[]
 }>()
+
+const includeNames = ref(true)
+
+async function copyToClipboard() {
+  const filtered = props.variables.filter(v => !v.name.startsWith('_'))
+  const tsv = includeNames.value
+    ? filtered.map(v => v.name + '\t' + v.value).join('\n')
+    : filtered.map(v => v.value).join('\n')
+  try {
+    await navigator.clipboard.writeText(tsv)
+  } catch {
+    // fallback
+    const ta = document.createElement('textarea')
+    ta.value = tsv
+    ta.style.position = 'fixed'
+    ta.style.left = '-9999px'
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    document.body.removeChild(ta)
+  }
+}
 
 const emit = defineEmits<{
   'add-variable': []
@@ -113,6 +142,19 @@ function onFooterDrop() {
 </script>
 
 <style scoped>
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.copy-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
 .variable-list {
   padding: 0 14px;
 }

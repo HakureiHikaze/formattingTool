@@ -92,7 +92,7 @@ export function findMismatch(
       }
 
       try {
-        const re = new RegExp('^' + pattern + '$')
+        const re = new RegExp('^' + pattern + '$', 's')
         if (!re.test(captured)) {
           return {
             position: textPos - captured.length > 0 ? textPos - captured.length : 0,

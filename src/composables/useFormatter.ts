@@ -28,7 +28,25 @@ function formatVariableValue(v: Variable): string {
 export function format(
   template: string,
   variables: Variable[]
-): { result: string; error?: string } {
+): { result: string; error?: string; warnings?: string[] } {
+  const warnings: string[] = []
+
+  // Guard: duplicate variable names cause undefined behavior
+  const seen = new Set<string>()
+  for (const v of variables) {
+    if (v.name.startsWith('_')) continue // _-prefixed names are discard placeholders, allowed multiple times
+    if (seen.has(v.name)) {
+      return { result: '', error: `变量名 "${v.name}" 重复——每个变量名必须唯一。` }
+    }
+    seen.add(v.name)
+  }
+
+  // Warn if _-prefixed names are used as discard placeholders
+  const hasDiscard = variables.some((v) => v.name.startsWith('_'))
+  if (hasDiscard) {
+    warnings.push('模板中包含下划线 _ 开头的丢弃占位符——对应位置将使用空值或占位值输出。')
+  }
+
   const segments = parseTemplate(template)
 
   const typedVars: Record<string, unknown> = {}
@@ -39,5 +57,10 @@ export function format(
     formatMap[v.name] = formatVariableValue(v)
   }
 
-  return executeFormat(segments, typedVars, formatMap)
+  const execResult = executeFormat(segments, typedVars, formatMap)
+  return {
+    result: execResult.result,
+    error: execResult.error,
+    warnings: warnings.length > 0 ? warnings : undefined,
+  }
 }

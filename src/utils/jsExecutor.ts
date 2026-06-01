@@ -155,6 +155,21 @@ const $__ei_assign = (targets, value) => {
 };
 `
 
+  // Detect duplicate $ei targets before execution
+  const seenTargets = new Set<string>()
+  let duplicateWarnings: string[] = []
+  for (const seg of eiSegments) {
+    if (seg.kind !== 'ei') continue
+    for (const t of seg.targets) {
+      if (seenTargets.has(t)) {
+        duplicateWarnings.push(
+          `$ei: 目标变量 "${t}" 被多个 $ei 块赋值，前面的值将被覆盖。`
+        )
+      }
+      seenTargets.add(t)
+    }
+  }
+
   // Execute each $ei block
   for (const seg of eiSegments) {
     if (seg.kind !== 'ei') continue
@@ -218,5 +233,6 @@ const $__ei_assign = (targets, value) => {
     }
   }
 
-  return { variables: updated, warnings: result.warnings.length > 0 ? result.warnings : undefined }
+  const allWarnings = [...(result.warnings || []), ...duplicateWarnings]
+  return { variables: updated, warnings: allWarnings.length > 0 ? allWarnings : undefined }
 }

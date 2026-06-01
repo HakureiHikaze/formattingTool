@@ -127,7 +127,7 @@ function apiMiddleware() {
                 const { format } = await import('./src/composables/useFormatter')
                 const r = format(template, (variables || []) as any)
                 res.statusCode = r.error ? 400 : 200
-                res.end(JSON.stringify({ result: r.result, error: r.error || undefined }))
+                res.end(JSON.stringify({ result: r.result, error: r.error || undefined, warnings: r.warnings || undefined }))
               } else {
                 if (!text) {
                   res.statusCode = 400
