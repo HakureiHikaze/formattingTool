@@ -7,6 +7,10 @@
           <input type="checkbox" v-model="includeNames" />
           包含变量名
         </label>
+        <label class="copy-checkbox">
+          <input type="checkbox" v-model="transpose" />
+          转置
+        </label>
         <button class="btn btn-sm" :disabled="variables.length === 0" @click="copyToClipboard">复制到剪贴板</button>
         <button class="btn btn-sm" @click="$emit('generate-variables')">从模板生成</button>
       </div>
@@ -57,12 +61,22 @@ const props = defineProps<{
 }>()
 
 const includeNames = ref(true)
+const transpose = ref(false)
 
 async function copyToClipboard() {
   const filtered = props.variables.filter(v => !v.name.startsWith('_'))
-  const tsv = includeNames.value
-    ? filtered.map(v => v.name + '\t' + v.value).join('\n')
-    : filtered.map(v => v.value).join('\n')
+  let tsv: string
+  if (transpose.value) {
+    const names = filtered.map(v => v.name)
+    const values = filtered.map(v => v.value)
+    tsv = includeNames.value
+      ? names.join('\t') + '\n' + values.join('\t')
+      : values.join('\t')
+  } else {
+    tsv = includeNames.value
+      ? filtered.map(v => v.name + '\t' + v.value).join('\n')
+      : filtered.map(v => v.value).join('\n')
+  }
   try {
     await navigator.clipboard.writeText(tsv)
   } catch {
